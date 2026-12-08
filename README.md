@@ -35,9 +35,15 @@ This table is the contract. Anything labelled prototype or preview does not touc
 ## Requirements
 
 - **Windows 10/11** for Roblox detection, config writes and the global shortcut. The UI and local profile stores also run elsewhere, but Roblox writes are Windows-only by design.
-- **Node.js 22.12 or newer** and npm.
+- **Node.js 22.12 or newer** and npm, only when running from source. The portable release bundles its own runtime.
 - Roblox Player installed under `%LOCALAPPDATA%\Roblox\Versions` for flag writes.
 - Optional: an NVIDIA driver that provides `nvidia-smi` for live utilisation and temperature. Without it, LYNX falls back to read-only Windows WMI data.
+
+## Download
+
+Grab `LYNX-0.0.1-portable.exe` from [Releases](https://github.com/arvinokavindrasubagus-svg/Lynx/releases). It is a single portable executable: no installer and no Node.js installation required.
+
+The build is **not code-signed**, so Windows SmartScreen may warn on first launch. Choose **More info → Run anyway** only if you trust the build; the SHA-256 checksum is published with the release.
 
 ## Run from source
 
