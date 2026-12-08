@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" role="img" aria-label="LYNX">
+  <g transform="translate(1.05 0.91) scale(0.0545)">
+    <path
+      fill="#000000"
+      fill-rule="evenodd"
+      d="M88 83 177 198 256 169 335 198 424 83 406 254 439 280 350 362 256 434 162 362 73 280 106 254Z
+         M137 260 235 276 218 313 150 295Z
+         M375 260 277 276 294 313 362 295Z
+         M238 330 274 330 256 360Z"
+    />
+    <g fill="#000000" opacity="0.22">
+      <path d="M111 125 170 204 126 212Z" />
+      <path d="M401 125 342 204 386 212Z" />
+    </g>
+  </g>
+</svg>

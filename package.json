@@ -3,7 +3,7 @@
   "productName": "LYNX",
   "version": "0.0.1",
   "private": true,
-  "description": "Performance, Refined. A monochrome, liquid-glass Roblox performance companion.",
+  "description": "Performance, Refined. A monochrome Roblox performance companion for Windows.",
   "license": "MIT",
   "author": "arvinokavindrasubagus-svg",
   "main": "src/main/main.js",
@@ -12,12 +12,14 @@
     "dev": "electron . --dev",
     "check": "node scripts/check.js",
     "capture": "node scripts/capture-run.js",
-    "dist": "electron-builder --win portable"
+    "brand": "node scripts/render-brand.js",
+    "dist": "npm run brand && electron-builder --win portable"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "electron": "45.3.2",
     "electron-builder": "26.18.0"
   },

@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="src/renderer/assets/icon.png" width="84" height="84" alt="LYNX icon" />
+  <img src="src/renderer/assets/logo.svg" width="96" height="96" alt="LYNX lynx-head logo" />
 </p>
 
 <h1 align="center">LYNX</h1>
 <p align="center"><strong>Performance, Refined.</strong></p>
 <p align="center">
-  A monochrome, liquid-glass Roblox performance companion for Windows.<br />
+  A monochrome Roblox performance companion for Windows.<br />
   Built with Electron and vanilla ES modules. No bundler, no framework, no injected code.
 </p>
 
@@ -213,9 +213,13 @@ There is no cloud sync and no telemetry.
 ```bash
 npm run check      # syntax check every CommonJS and ES module file
 npm run capture    # boot the app, capture every view + live bar, exit
+npm run brand      # regenerate icon.png and build/icon.ico from logo.svg
+npm run dist       # build the portable Windows exe into release/
 ```
 
 `npm run capture` writes to `artifacts/screenshots/` and uses an isolated data folder inside it, so your real LYNX settings and Roblox configuration are untouched. Close a running LYNX instance first if you want the captured shortcut status to represent a clean registration.
+
+`npm run dist` uses the locally installed Electron runtime and produces `release/LYNX-0.0.1-portable.exe`. The executable is unsigned.
 
 There is no automated UI test suite yet. Manual verification covers launch, route rendering, a real config write with backup, backup restore, extension permission gating, and shortcut registration.
 
