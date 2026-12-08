@@ -6,27 +6,27 @@
 <p align="center"><strong>Performance, Refined.</strong></p>
 <p align="center">
   A monochrome Roblox performance companion for Windows.<br />
-  Built with Electron and vanilla ES modules. No bundler, no framework, no injected code.
+  Built with Electron and vanilla ES modules, backed by a native C++ core that talks to NVAPI directly. No bundler, no framework, no injected code.
 </p>
 
 ---
 
 ## What LYNX is
 
-LYNX is a desktop companion for people who tune their Roblox client and want to see what changed. It reads the Roblox installation on your machine, writes fast-flag configuration to `ClientAppSettings.json` with timestamped backups, previews monochrome shader studies in WebGL2, reads live GPU data, and manages declarative extensions with explicit permissions.
+LYNX is a desktop companion for people who tune their Roblox client and want to see what changed. It reads the Roblox installation on your machine, writes fast-flag configuration to `ClientAppSettings.json` with timestamped backups, previews monochrome shader studies in WebGL2, reports live GPU telemetry over NVAPI, and can read and write NVIDIA driver base-profile settings with a backup and read-back verification before and after every change. Extensions are declarative and permission-gated.
 
 It is **not** a Roblox client, game engine, executor, asset dumper, chat system, or security bypass. It does not inject into Roblox, modify its rendering pipeline, or pretend an integration exists when it does not.
 
 ## Real functionality vs. boundaries
 
-This table is the contract. Anything labelled prototype or preview does not touch Roblox or your GPU driver.
+This table is the contract. Anything labelled preview is preview-only and never touches Roblox.
 
 | Area | What actually works | Explicit boundary |
 | --- | --- | --- |
 | **FFlag Manager** | Reads and writes `ClientAppSettings.json` for the newest Roblox player install. Creates a timestamped backup before every write. Search, filter, import, export, restore. | Roblox does not document or support fast flags. LYNX verifies the file write, **not** that a flag changes the client. Status labels describe how well a key name is established. |
 | **Presets** | Performance, Balanced, Visual Quality, Low Resource Usage write fixed flag sets. Custom becomes the active profile after any hand-edited write. | Presets are fixed values, not measured guarantees. Visual results vary by experience, GPU and client version. |
 | **Shader System** | Four built-in packs and imported packs render in a real WebGL2 canvas. Parameters update live. Import/export as JSON. | Preview only. Roblox exposes no public shader pipeline, so LYNX never applies shaders to Roblox. |
-| **NVIDIA Inspector** | Reads adapter, driver, VRAM, temperature and utilisation from `nvidia-smi` (or Windows WMI when `nvidia-smi` is absent). Profiles can be saved, compared, imported and exported locally. | Profile management is a **local document prototype**. There is no NVAPI integration and no driver write path (`driverWriteSupported: false`). Nothing is applied to the driver. |
+| **NVIDIA Inspector** | Reads adapter, driver, VRAM, temperature and utilisation directly over NVAPI. Reads the driver **base profile**, changes five official settings through NVAPI, snapshots the current values to disk first, and reads every change back from the driver to verify it. Profile documents can be saved, compared, imported, exported, reset to defaults and applied to the driver. | Writes target the **base profile**, so they affect every application without its own NVIDIA profile, not only Roblox. Elevation may be required on some systems. LYNX manages five settings: Frame Rate Limiter, Power management mode, Vertical Sync, Texture filtering - Quality, and Antialiasing - Mode. |
 | **Extensions** | Install declarative JSON manifests, grant or revoke declared permissions, enable/disable, verify SHA-256 integrity, run a fixed action vocabulary. | No marketplace backend, remote listings, publisher verification, remote ratings or update service. No arbitrary extension code is executed. |
 | **Live Control Bar** | A second frameless, always-on-top window toggled by a real global `Ctrl + Alt + L` shortcut. Writes presets and individual frame/quality flags; toggles shader previews; runs permitted extension actions; adjusts its own glass opacity. | Shortcut registration depends on Windows and on no other app owning the chord. If registration fails, the UI says so. It never claims to control Roblox directly. |
 | **Appearance** | Glass opacity, blur, corner radius, motion multiplier, grain, dashboard layout, panel visibility, live bar opacity and visible controls. Persisted to disk. | The palette is fixed to black, white and grey. There is no accent-colour option. |
@@ -35,9 +35,9 @@ This table is the contract. Anything labelled prototype or preview does not touc
 ## Requirements
 
 - **Windows 10/11** for Roblox detection, config writes and the global shortcut. The UI and local profile stores also run elsewhere, but Roblox writes are Windows-only by design.
-- **Node.js 22.12 or newer** and npm, only when running from source. The portable release bundles its own runtime.
+- **Node.js 22.12 or newer**, npm, **MSYS2 UCRT64** (`g++`, CMake, Ninja) only when building from source. The portable release bundles its own runtime and the compiled core.
 - Roblox Player installed under `%LOCALAPPDATA%\Roblox\Versions` for flag writes.
-- Optional: an NVIDIA driver that provides `nvidia-smi` for live utilisation and temperature. Without it, LYNX falls back to read-only Windows WMI data.
+- An NVIDIA GPU and driver for NVAPI telemetry and driver-profile control. Without `nvapi64.dll`, those surfaces report unavailability and the rest of LYNX still works.
 
 ## Download
 
@@ -51,10 +51,11 @@ The build is **not code-signed**, so Windows SmartScreen may warn on first launc
 git clone https://github.com/arvinokavindrasubagus-svg/Lynx.git
 cd Lynx
 npm install
+npm run core
 npm start
 ```
 
-`npm run dev` is the same launch with a `--dev` argument reserved for development. Electron 45 downloads its runtime binary on first use if the npm postinstall was skipped.
+`npm run core` compiles `native/bin/lynx-core.exe` with CMake, Ninja and MSYS2 UCRT64 g++. If `g++` is not on `PATH`, the script looks in the usual MSYS2 locations. If the core is missing at launch, data surfaces report that it must be built instead of showing fabricated values. `npm run dev` is the same launch with a `--dev` argument reserved for development.
 
 ### Shortcuts
 
@@ -87,12 +88,16 @@ Imported packs are limited in size and must contain a `void main` entry point. I
 
 ### NVIDIA Profile Inspector
 
-Live data comes from:
+Telemetry and driver access come from `nvapi64.dll` through the native core. LYNX resolves NVAPI at runtime; there is no static NVAPI import library and no separate NVIDIA tool.
 
-1. `nvidia-smi --query-gpu=...` when available (usage, temperature, VRAM).
-2. `Get-CimInstance Win32_VideoController` via PowerShell otherwise (name, driver, reported VRAM).
+- **Reads** the adapter name, driver version and branch, VRAM usage, temperature and utilisation.
+- **Reads** the driver **base profile** and five settings: Frame Rate Limiter, Power management mode, Vertical Sync, Texture filtering - Quality, and Antialiasing - Mode.
+- **Writes** selected values to the base profile through `NvAPI_DRS_SaveSettings`, after writing a timestamped backup under `%APPDATA%\LYNX\nvidia-backups\`. Every changed value is read back and compared before the operation reports success.
+- **Restores** any backup, snapshotting the current state first so a restore is itself reversible.
+- **Resets** the five managed settings to their driver defaults.
+- **Local profiles** are documents in `%APPDATA%\LYNX\nvidia-profiles.json`. They can be compared, imported, exported, and applied to the driver through the same confirmation flow. Imports are validated against the live driver catalog.
 
-The profile editor stores a fixed set of NVIDIA-style settings as local JSON. Profiles can be compared side by side and exported as `lynx.nvidia-profiles/1`. The UI states on every relevant surface that no driver profile is read from or written to the driver.
+Base-profile changes affect every application that does not have its own NVIDIA profile. The UI states this before confirmation, shows exactly which values will change, and requires an explicit confirmation. Some systems require running LYNX as administrator; an access-denied response is shown with that hint.
 
 ### Extension Ecosystem
 
@@ -148,20 +153,35 @@ All surface controls write real persisted settings. The palette swatches are inf
 ## Architecture
 
 ```text
+native/
+  CMakeLists.txt            C++20 build for lynx-core.exe
+  src/
+    main.cpp                line-delimited JSON-RPC dispatch over stdio
+    catalog.cpp             shared flag catalog loader and validator
+    nvidia.cpp              NVAPI loading, telemetry, driver profile read/write/backup
+    roblox.cpp              Roblox detection, validated config writes, backups
+    util.cpp                file, UTF-8 and time helpers
+  vendor/
+    nvapi/                  official NVIDIA NVAPI headers (runtime-loaded DLL)
+    nlohmann/               JSON library
+  bin/                      compiled lynx-core.exe (gitignored)
 src/
   main/
-    main.js                 bootstrap, single-instance lock, activity wrapper
+    main.js                 bootstrap, native core lifecycle, single-instance lock
     ipc.js                  validated IPC surface, dialogs, broadcasts
+    core/
+      client.js             long-running lynx-core.exe JSON-RPC client
     data/
-      fflags.js             flag catalog and preset definitions
+      fflags.js             loads the shared flag catalog
       extensions.js         permission catalog, action vocabulary, samples
     lib/
+      catalog.js            resolves and loads src/shared/fflags.json
       store.js              atomic JSON store
     modules/
       activity.js           rolling local activity log
       extensions.js         manifest validation, SHA-256 integrity, action gating
-      nvidia.js             GPU queries and local profile documents
-      roblox.js             install detection, config read/write, backups
+      nvidia.js             core-backed NVAPI wrapper and local profile documents
+      roblox.js             core-backed detection, config writes and backups
       settings.js           sanitized persisted settings
       shaders.js            shader packs, parameters, import/export
       windows.js            main window, live bar, global shortcut
@@ -179,7 +199,10 @@ src/
       ui.js                 DOM helpers, dialogs, toasts
       icons.js              inline monochrome icon set
       views/                one module per section
+  shared/
+    fflags.json             single flag/preset catalog used by Electron and C++
 scripts/
+  build-core.js             CMake/Ninja build with MSYS2 auto-detection
   check.js                  syntax check for CommonJS and ES modules
   capture.js                dev-only screenshot walkthrough
   capture-run.js            isolated capture launcher
@@ -193,7 +216,8 @@ scripts/
 | `%APPDATA%\LYNX\activity.json` | Rolling activity history (max 120 events) |
 | `%APPDATA%\LYNX\extensions.json` | Installed manifests, integrity hashes, permissions, ratings |
 | `%APPDATA%\LYNX\shaders.json` | Custom packs, active flags, shader parameters |
-| `%APPDATA%\LYNX\nvidia-profiles.json` | Local NVIDIA-style profile documents |
+| `%APPDATA%\LYNX\nvidia-profiles.json` | Local NVIDIA profile documents |
+| `%APPDATA%\LYNX\nvidia-backups\` | Timestamped NVAPI base-profile snapshots |
 | `%APPDATA%\LYNX\roblox-backups\` | Timestamped `ClientAppSettings.json` snapshots |
 | `%LOCALAPPDATA%\Roblox\Versions\version-*\ClientSettings\ClientAppSettings.json` | The Roblox client config LYNX reads and writes |
 
@@ -203,25 +227,28 @@ There is no cloud sync and no telemetry.
 
 - Renderers run with `contextIsolation`, `sandbox`, no Node integration and a strict CSP (`connect-src 'none'`).
 - All permission requests are denied; external links are HTTPS-only and confirmed where the extension system opens them.
+- The native core communicates only over stdin/stdout JSON-RPC. It opens no network sockets and has no remote-control surface.
+- NVAPI driver writes require an explicit confirmation flag, are backed up first, and are read back before reporting success. The UI names the five managed settings and states that the base profile affects all applications.
 - Extension manifests are size-limited, schema-validated, and cannot execute code. An integrity failure blocks every action.
-- Settings, imported flags, imported profiles and imported shader packs are sanitized/validated in the main process.
+- Settings, imported flags, imported profiles and imported shader packs are sanitized/validated in the main process; imported NVIDIA profiles are additionally checked against the live driver catalog, and the native core repeats key validation because it owns the write.
 - No Roblox asset extraction or dumping, no security bypass, no unauthorized chat system, no process injection.
 - Fast flags are unofficial. They can be ignored, renamed or removed by Roblox at any time. Back up and test at your own risk.
 
 ## Development
 
 ```bash
+npm run core       # compile the native C++ core into native/bin/lynx-core.exe
 npm run check      # syntax check every CommonJS and ES module file
 npm run capture    # boot the app, capture every view + live bar, exit
 npm run brand      # regenerate icon.png and build/icon.ico from logo.svg
-npm run dist       # build the portable Windows exe into release/
+npm run dist       # build the core, brand assets and portable Windows exe
 ```
 
-`npm run capture` writes to `artifacts/screenshots/` and uses an isolated data folder inside it, so your real LYNX settings and Roblox configuration are untouched. Close a running LYNX instance first if you want the captured shortcut status to represent a clean registration.
+`npm run capture` writes to `artifacts/screenshots/` and uses an isolated data folder inside it, so your real LYNX settings, Roblox configuration and NVIDIA backups are untouched. Close a running LYNX instance first if you want the captured shortcut status to represent a clean registration.
 
-`npm run dist` uses the locally installed Electron runtime and produces `release/LYNX-0.0.1-portable.exe`. The executable is unsigned.
+`npm run dist` builds `lynx-core.exe` first, then packages the portable executable into `release/LYNX-0.0.1-portable.exe`. It uses the locally installed Electron runtime; the result is unsigned. The core ships as `resources/native/lynx-core.exe` and the shared catalog as `resources/fflags.json`.
 
-There is no automated UI test suite yet. Manual verification covers launch, route rendering, a real config write with backup, backup restore, extension permission gating, and shortcut registration.
+There is no automated UI test suite yet. Manual verification covers launch, route rendering, a real config write with backup, backup restore, extension permission gating, shortcut registration, NVAPI telemetry, a real base-profile write with read-back verification, and a backup restore.
 
 ## License
 

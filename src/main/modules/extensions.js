@@ -303,11 +303,14 @@ class Extensions {
 
     let result;
     if (action.type === 'set-fflag') {
-      result = this.handlers.applyFlags({ [action.params.key]: action.params.value }, entry.manifest.name);
+      result = await this.handlers.applyFlags(
+        { [action.params.key]: action.params.value },
+        entry.manifest.name,
+      );
     } else if (action.type === 'set-setting') {
-      result = this.handlers.setProfile(action.params.value);
+      result = await this.handlers.setProfile(action.params.value);
     } else if (action.type === 'toggle-shader') {
-      result = this.handlers.toggleShader(action.params.id, action.params.active);
+      result = await this.handlers.toggleShader(action.params.id, action.params.active);
     } else if (action.type === 'open-external') {
       await this.handlers.openExternal(action.params.url);
       result = { opened: action.params.url };

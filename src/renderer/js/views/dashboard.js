@@ -209,12 +209,7 @@ function presetDescription(presets, id) {
 
 function gpuPanel(ctx, nvidia) {
   const gpu = nvidia.gpus?.[0];
-  const sourceLabel =
-    nvidia.source === 'nvidia-smi'
-      ? 'nvidia-smi · live'
-      : nvidia.source === 'wmi'
-        ? 'Windows WMI · live'
-        : 'Not available';
+  const sourceLabel = nvidia.source === 'nvapi' ? 'NVAPI · live' : 'Not available';
 
   return panel(
     ctx,
@@ -262,7 +257,7 @@ function gpuPanel(ctx, nvidia) {
             ? el('div', { class: 'meter', style: { marginTop: '10px' } }, el('span', { style: { width: `${Math.min(100, gpu.utilizationPct)}%` } }))
             : null,
         )
-      : empty('No GPU reported', 'nvidia-smi and WMI both returned nothing.', 'chip'),
+      : empty('No GPU reported', 'NVAPI did not report an NVIDIA adapter.', 'chip'),
   );
 }
 

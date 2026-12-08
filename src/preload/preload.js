@@ -46,6 +46,11 @@ contextBridge.exposeInMainWorld('lynx', {
     compare: (left, right) => invoke('nvidia:compare', { left, right }),
     exportProfiles: () => invoke('nvidia:export'),
     importProfiles: () => invoke('nvidia:import'),
+    driver: () => invoke('nvidia:driver'),
+    applyDriver: (entries, confirm) => invoke('nvidia:driver-apply', { entries, confirm }),
+    resetDriver: (confirm) => invoke('nvidia:driver-reset', { confirm }),
+    driverBackups: () => invoke('nvidia:driver-backups'),
+    restoreDriverBackup: (id, confirm) => invoke('nvidia:driver-restore', { id, confirm }),
     onChanged: subscribe('nvidia:changed'),
   },
   extensions: {

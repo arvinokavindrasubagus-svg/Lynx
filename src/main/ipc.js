@@ -9,7 +9,7 @@ const ok = (data) => ({ ok: true, data });
 const fail = (error) => ({ ok: false, error: error?.message ? error.message : String(error) });
 
 function registerIpc(context) {
-  const { settings, activity, roblox, nvidia, shaders, extensions, getMainWindow } = context;
+  const { settings, activity, roblox, nvidia, shaders, extensions, core, getMainWindow } = context;
 
   const handler = (channel, fn) => {
     ipcMain.handle(channel, async (event, payload) => {
@@ -56,6 +56,7 @@ function registerIpc(context) {
   const announceRoblox = () => broadcast('roblox:changed', null);
   const announceShaders = () => broadcast('shaders:changed', null);
   const announceExtensions = () => broadcast('extensions:changed', null);
+  const announceNvidia = () => broadcast('nvidia:changed', null);
 
   /* ---------------------------------------------------------------- system */
   handler('system:info', () => ({
@@ -66,6 +67,7 @@ function registerIpc(context) {
     dataDir: app.getPath('userData'),
     shortcut: shortcutStatus(),
     profile: settings.get().profile,
+    core: core?.status() || null,
   }));
 
   /* -------------------------------------------------------------- settings */
@@ -88,21 +90,21 @@ function registerIpc(context) {
     flags: roblox.catalog(),
     presets: roblox.presets(),
   }));
-  handler('roblox:apply', ({ values, reason } = {}) => {
-    const result = roblox.apply(values, { source: 'manual', reason: reason || 'manual edit' });
+  handler('roblox:apply', async ({ values, reason } = {}) => {
+    const result = await roblox.apply(values, { source: 'manual', reason: reason || 'manual edit' });
     announceSettings();
     announceRoblox();
     return result;
   });
-  handler('roblox:preset', ({ preset } = {}) => {
-    const result = roblox.applyPreset(preset);
+  handler('roblox:preset', async ({ preset } = {}) => {
+    const result = await roblox.applyPreset(preset);
     announceSettings();
     announceRoblox();
     return result;
   });
   handler('roblox:backups', () => roblox.listBackups());
-  handler('roblox:restore', ({ id } = {}) => {
-    const result = roblox.restoreBackup(id);
+  handler('roblox:restore', async ({ id } = {}) => {
+    const result = await roblox.restoreBackup(id);
     announceSettings();
     announceRoblox();
     return result;
@@ -110,20 +112,20 @@ function registerIpc(context) {
   handler('roblox:export', async () => {
     const file = await pickSave('lynx-flags.json', [{ name: 'LYNX flag configuration', extensions: ['json'] }]);
     if (!file) return { canceled: true };
-    writeJson(file, roblox.exportPayload());
+    writeJson(file, await roblox.exportPayload());
     activity.add('fflags', `Exported flag configuration to ${path.basename(file)}.`);
     return { exported: file };
   });
   handler('roblox:import', async () => {
     const file = await pickOpen([{ name: 'LYNX flag configuration', extensions: ['json'] }]);
     if (!file) return { canceled: true };
-    const result = roblox.importPayload(readJson(file));
+    const result = await roblox.importPayload(readJson(file));
     announceSettings();
     announceRoblox();
     return result;
   });
-  handler('fflags:set-custom', ({ key, value } = {}) => {
-    const result = roblox.apply({ [String(key)]: value }, { source: 'manual', reason: 'custom flag' });
+  handler('fflags:set-custom', async ({ key, value } = {}) => {
+    const result = await roblox.apply({ [String(key)]: value }, { source: 'manual', reason: 'custom flag' });
     announceSettings();
     announceRoblox();
     return result;
@@ -131,17 +133,34 @@ function registerIpc(context) {
 
   /* ---------------------------------------------------------------- nvidia */
   handler('nvidia:status', () => nvidia.status());
-  handler('nvidia:save', (payload) => {
-    const result = nvidia.saveProfile(payload || {});
-    broadcast('nvidia:changed', null);
+  handler('nvidia:save', async (payload) => {
+    const result = await nvidia.saveProfile(payload || {});
+    announceNvidia();
     return result;
   });
   handler('nvidia:remove', ({ id } = {}) => {
     const result = nvidia.removeProfile(id);
-    broadcast('nvidia:changed', null);
+    announceNvidia();
     return result;
   });
   handler('nvidia:compare', ({ left, right } = {}) => nvidia.compareProfiles(left, right));
+  handler('nvidia:driver', () => nvidia.driverProfile());
+  handler('nvidia:driver-apply', async ({ entries, confirm } = {}) => {
+    const result = await nvidia.applyDriver(entries, { confirm: Boolean(confirm) });
+    announceNvidia();
+    return result;
+  });
+  handler('nvidia:driver-reset', async ({ confirm } = {}) => {
+    const result = await nvidia.resetDriver({ confirm: Boolean(confirm) });
+    announceNvidia();
+    return result;
+  });
+  handler('nvidia:driver-backups', () => nvidia.listDriverBackups());
+  handler('nvidia:driver-restore', async ({ id, confirm } = {}) => {
+    const result = await nvidia.restoreDriverBackup(id, { confirm: Boolean(confirm) });
+    announceNvidia();
+    return result;
+  });
   handler('nvidia:export', async () => {
     const file = await pickSave('lynx-nvidia-profiles.json', [{ name: 'LYNX NVIDIA profiles', extensions: ['json'] }]);
     if (!file) return { canceled: true };
@@ -152,8 +171,8 @@ function registerIpc(context) {
   handler('nvidia:import', async () => {
     const file = await pickOpen([{ name: 'LYNX NVIDIA profiles', extensions: ['json'] }]);
     if (!file) return { canceled: true };
-    const result = nvidia.importPayload(readJson(file));
-    broadcast('nvidia:changed', null);
+    const result = await nvidia.importPayload(readJson(file));
+    announceNvidia();
     return result;
   });
 

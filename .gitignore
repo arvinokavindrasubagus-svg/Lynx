@@ -7,6 +7,8 @@ out/
 build/*
 !build/icon.ico
 release/
+native/build/
+native/bin/
 
 # Local capture output (screenshots + isolated profile)
 artifacts/

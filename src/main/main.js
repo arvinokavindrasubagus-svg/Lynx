@@ -26,10 +26,22 @@ if (!gotLock) {
   const { Nvidia } = require('./modules/nvidia');
   const { Shaders } = require('./modules/shaders');
   const { Extensions } = require('./modules/extensions');
+  const { CoreClient, resolveCorePath } = require('./core/client');
+  const { catalogPath } = require('./lib/catalog');
+
+  let core = null;
 
   function bootstrap() {
     const settings = new Settings();
     const activity = new Activity();
+
+    if (!core) {
+      core = new CoreClient({
+        exePath: resolveCorePath(app),
+        dataDir: app.getPath('userData'),
+        catalogPath: catalogPath(),
+      });
+    }
 
     // Every recorded event is pushed to the renderers so the log stays live.
     const record = activity.add.bind(activity);
@@ -39,23 +51,24 @@ if (!gotLock) {
       return event;
     };
 
-    const roblox = new Roblox({ settings, activity });
-    const nvidia = new Nvidia({ activity });
+    const roblox = new Roblox({ settings, activity, core });
+    const nvidia = new Nvidia({ activity, core });
     const shaders = new Shaders({ activity });
 
     const extensions = new Extensions({
       activity,
       handlers: {
-        applyFlags(values, name) {
-          const result = roblox.apply(values, {
+        async applyFlags(values, name) {
+          const result = await roblox.apply(values, {
             source: 'extension',
             reason: `extension: ${name}`,
           });
+          windows.broadcast('settings:changed', settings.get());
           windows.broadcast('roblox:changed', null);
           return result;
         },
-        setProfile(profile) {
-          const result = roblox.applyPreset(profile);
+        async setProfile(profile) {
+          const result = await roblox.applyPreset(profile);
           windows.broadcast('settings:changed', settings.get());
           windows.broadcast('roblox:changed', null);
           return result;
@@ -80,6 +93,7 @@ if (!gotLock) {
       nvidia,
       shaders,
       extensions,
+      core,
       getLiveBar: windows.getLiveBar,
       getMainWindow: windows.getMainWindow,
     });
@@ -130,6 +144,7 @@ if (!gotLock) {
 
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
+    core?.stop();
   });
 
   app.on('window-all-closed', () => {
