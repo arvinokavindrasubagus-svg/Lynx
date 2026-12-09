@@ -88,6 +88,7 @@ function createPreview(pack) {
   }
 
   const draw = (time) => {
+    if (!canvas.isConnected) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -107,7 +108,11 @@ function createPreview(pack) {
 
   const preview = { canvas, draw };
   previews.add(preview);
-  draw(0.28);
+  // The canvas is not in the DOM yet when this runs; wait for layout before
+  // committing the first frame so static previews get a real size.
+  requestAnimationFrame(() => {
+    if (canvas.isConnected) draw(0.28);
+  });
   if (pack.active) startLoop();
   return holder;
 }
