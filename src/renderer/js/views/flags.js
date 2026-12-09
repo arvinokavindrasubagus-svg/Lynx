@@ -13,6 +13,17 @@ import {
 
 // Module-scoped so a re-render after a write keeps the user's filters.
 const filters = { query: '', category: 'all', status: 'all', changed: false };
+let templateFocus = 'all';
+
+const TEMPLATE_FOCUS = [
+  ['all', 'All templates'],
+  ['frame-cap', 'Frame cap'],
+  ['low-resource', 'Low resource'],
+  ['backend', 'Backend'],
+  ['visuals-cost', 'Visual cost'],
+  ['hybrid', 'Hybrid'],
+  ['interface', 'Interface'],
+];
 
 const STATUS_LEGEND = [
   ['documented', 'Key appears in public flag lists. Effect not verified.'],
@@ -418,6 +429,77 @@ export async function render(ctx) {
     ? el('p', { class: 'inline-note', style: { marginTop: '12px' } }, ico('info', 13), `Target: ${status.settingsPath}`)
     : el('p', { class: 'inline-note', style: { marginTop: '12px' } }, ico('alert', 13), 'No Roblox client installation was detected, so writes are disabled.');
 
+  const templates = catalog.presets.filter((preset) => preset.group === 'performance');
+  const templateGrid = el('div', { class: 'template-grid' });
+  const focusButtons = TEMPLATE_FOCUS.map(([id, label]) =>
+    el(
+      'button',
+      {
+        class: 'btn btn-ghost btn-sm',
+        'aria-pressed': String(templateFocus === id),
+        onclick: (event) => {
+          templateFocus = id;
+          for (const button of focusButtons) {
+            button.setAttribute('aria-pressed', String(button === event.currentTarget));
+          }
+          renderTemplates();
+        },
+      },
+      label,
+    ),
+  );
+
+  const renderTemplates = () => {
+    const items = templates.filter((preset) => templateFocus === 'all' || preset.focus === templateFocus);
+    templateGrid.replaceChildren(
+      ...items.map((preset) => {
+        const keys = Object.entries(preset.values);
+        const preview = keys
+          .slice(0, 4)
+          .map(([key, value]) => `${key} = ${JSON.stringify(value)}`)
+          .join('\n');
+        const hidden = keys.length - 4;
+        const focusLabel = TEMPLATE_FOCUS.find(([id]) => id === preset.focus)?.[1] || preset.focus || 'template';
+        return el(
+          'article',
+          { class: 'glass template-card' },
+          el(
+            'div',
+            { class: 'template-card-head' },
+            el(
+              'div',
+              {},
+              el('div', { class: 'template-name', text: preset.name }),
+              el('div', { class: 'template-focus', text: focusLabel }),
+            ),
+            badge(`${keys.length} keys`, 'badge-outline'),
+          ),
+          el('p', { class: 'template-desc', text: preset.description }),
+          el('pre', {
+            class: 'template-values',
+            text: hidden > 0 ? `${preview}\n+ ${hidden} more` : preview,
+          }),
+          el(
+            'div',
+            { class: 'template-actions' },
+            el(
+              'button',
+              {
+                class: 'btn btn-secondary btn-sm',
+                disabled: !canWrite,
+                title: preset.description,
+                onclick: () => applyPreset(preset),
+              },
+              ico('check', 12),
+              'Apply template',
+            ),
+          ),
+        );
+      }),
+    );
+  };
+  renderTemplates();
+
   return el(
     'div',
     {},
@@ -428,24 +510,43 @@ export async function render(ctx) {
       el(
         'div',
         { class: 'panel-head', style: { marginBottom: '12px' } },
-        el('div', { class: 'panel-title' }, ico('layers', 13), 'Presets'),
-        el('span', { class: 'panel-note', text: 'Presets are fixed flag sets, not tuned guarantees.' }),
+        el('div', { class: 'panel-title' }, ico('layers', 13), 'Core profiles'),
+        el('span', { class: 'panel-note', text: 'The five profiles shown on the dashboard and live bar.' }),
       ),
       el(
         'div',
         { class: 'btn-row' },
-        catalog.presets.map((preset) =>
-          el(
-            'button',
-            {
-              class: preset.id === 'custom' ? 'btn btn-ghost btn-sm' : 'btn btn-secondary btn-sm',
-              onclick: () => applyPreset(preset),
-              title: preset.description,
-            },
-            preset.name,
+        catalog.presets
+          .filter((preset) => preset.group !== 'performance')
+          .map((preset) =>
+            el(
+              'button',
+              {
+                class: preset.id === 'custom' ? 'btn btn-ghost btn-sm' : 'btn btn-secondary btn-sm',
+                onclick: () => applyPreset(preset),
+                title: preset.description,
+              },
+              preset.name,
+            ),
           ),
-        ),
       ),
+    ),
+    el(
+      'div',
+      { class: 'glass panel', style: { marginBottom: '14px' } },
+      el(
+        'div',
+        { class: 'panel-head', style: { marginBottom: '12px' } },
+        el(
+          'div',
+          {},
+          el('div', { class: 'panel-title' }, ico('sparkles', 13), 'Performance templates'),
+          el('div', { class: 'panel-note', style: { marginTop: '4px' } }, `${templates.length} fixed flag sets grouped by focus. Effects are not verified; applying one marks the active profile as Custom.`),
+        ),
+        badge(`${templates.length} templates`, 'badge-outline'),
+      ),
+      el('div', { class: 'pill-row', style: { marginBottom: '12px' } }, focusButtons),
+      templateGrid,
       targetLine,
     ),
     el(

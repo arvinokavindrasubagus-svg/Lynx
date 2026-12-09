@@ -111,13 +111,25 @@ class Roblox {
 
     const result = await this.core.request('roblox.preset', { preset: presetId });
     this.detection = null;
-    this.settings.set({ ...this.settings.get(), profile: preset.id });
+
+    // Templates outside the five core profiles are fixed flag sets, but the
+    // active profile selector only knows the core five. Mark them Custom
+    // instead of silently leaving a stale profile selected.
+    const group = preset.group || 'core';
+    const activeProfile = group === 'core' ? preset.id : 'custom';
+    this.settings.set({ ...this.settings.get(), profile: activeProfile });
 
     const count = result.keys.length;
     this.activity.add(
       'fflags',
       `Wrote ${count} flag${count === 1 ? '' : 's'} to the Roblox client config (preset "${preset.name}").`,
-      { keys: result.keys, source: 'preset', backup: result.backup },
+      {
+        keys: result.keys,
+        source: 'preset',
+        preset: preset.id,
+        template: group === 'performance' ? preset.id : null,
+        backup: result.backup,
+      },
     );
     return result;
   }

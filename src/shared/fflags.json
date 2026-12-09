@@ -117,6 +117,8 @@
     {
       "id": "performance",
       "name": "Performance",
+      "group": "core",
+      "focus": "core",
       "description": "Maximum frame rate, lowest rendering cost.",
       "values": {
         "DFIntTaskSchedulerTargetFps": 240,
@@ -129,6 +131,8 @@
     {
       "id": "balanced",
       "name": "Balanced",
+      "group": "core",
+      "focus": "core",
       "description": "Smooth frame pacing with moderate visual quality.",
       "values": {
         "DFIntTaskSchedulerTargetFps": 120,
@@ -140,6 +144,8 @@
     {
       "id": "quality",
       "name": "Visual Quality",
+      "group": "core",
+      "focus": "core",
       "description": "Higher quality rendering at a lower frame cap.",
       "values": {
         "DFIntTaskSchedulerTargetFps": 60,
@@ -152,6 +158,8 @@
     {
       "id": "low-resource",
       "name": "Low Resource Usage",
+      "group": "core",
+      "focus": "core",
       "description": "Caps work for laptops, integrated GPUs and background use.",
       "values": {
         "DFIntTaskSchedulerTargetFps": 45,
@@ -164,8 +172,219 @@
     {
       "id": "custom",
       "name": "Custom",
+      "group": "custom",
+      "focus": "core",
       "description": "Your own saved values. Created the first time you edit a flag.",
       "values": {}
+    },
+    {
+      "id": "fps-360-cap",
+      "name": "360 FPS Cap",
+      "group": "performance",
+      "focus": "frame-cap",
+      "description": "360 FPS target with the lowest graphics quality and no decorative grass.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 360,
+        "DFIntDebugFRMQualityLevelOverride": 1,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true
+      }
+    },
+    {
+      "id": "fps-240-competitive",
+      "name": "240 Hz Competitive",
+      "group": "performance",
+      "focus": "frame-cap",
+      "description": "240 FPS target with minimal visual cost for high-refresh displays.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 240,
+        "DFIntDebugFRMQualityLevelOverride": 3,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true
+      }
+    },
+    {
+      "id": "fps-144-smooth",
+      "name": "144 Hz Smooth",
+      "group": "performance",
+      "focus": "frame-cap",
+      "description": "144 FPS target with a little grass and reduced post effects.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 144,
+        "DFIntDebugFRMQualityLevelOverride": 6,
+        "FIntFRMMaxGrassDistance": 20,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true
+      }
+    },
+    {
+      "id": "fps-120-stable",
+      "name": "120 Hz Stable",
+      "group": "performance",
+      "focus": "frame-cap",
+      "description": "120 FPS target with moderate quality for steady frame pacing.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 120,
+        "DFIntDebugFRMQualityLevelOverride": 8,
+        "FIntFRMMaxGrassDistance": 60,
+        "FIntFRMMinGrassDistance": 20
+      }
+    },
+    {
+      "id": "fps-90-low-load",
+      "name": "90 FPS Low Load",
+      "group": "performance",
+      "focus": "frame-cap",
+      "description": "90 FPS target with light rendering cost for mid-range hardware.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 90,
+        "DFIntDebugFRMQualityLevelOverride": 4,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true
+      }
+    },
+    {
+      "id": "fps-60-stream",
+      "name": "60 FPS Streaming",
+      "group": "performance",
+      "focus": "frame-cap",
+      "description": "60 FPS target with predictable load for capture and streaming.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 60,
+        "DFIntDebugFRMQualityLevelOverride": 4,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true
+      }
+    },
+    {
+      "id": "fps-30-battery",
+      "name": "30 FPS Battery Saver",
+      "group": "performance",
+      "focus": "low-resource",
+      "description": "30 FPS target and minimal graphics work for battery life.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 30,
+        "DFIntDebugFRMQualityLevelOverride": 1,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true
+      }
+    },
+    {
+      "id": "low-end-pc",
+      "name": "Low-End PC",
+      "group": "performance",
+      "focus": "low-resource",
+      "description": "60 FPS with minimal quality and the unverified voxelizer debug switch.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 60,
+        "DFIntDebugFRMQualityLevelOverride": 1,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true,
+        "DFFlagDebugPauseVoxelizer": true
+      }
+    },
+    {
+      "id": "integrated-gpu",
+      "name": "Integrated GPU",
+      "group": "performance",
+      "focus": "low-resource",
+      "description": "60 FPS, minimal quality and a Direct3D 11 preference for iGPU systems.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 60,
+        "DFIntDebugFRMQualityLevelOverride": 2,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true,
+        "DFFlagDebugGraphicsPreferD3D11": true
+      }
+    },
+    {
+      "id": "vulkan-preferred",
+      "name": "Vulkan Preference",
+      "group": "performance",
+      "focus": "backend",
+      "description": "240 FPS with a Vulkan backend preference. Support depends on your GPU and driver.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 240,
+        "DFIntDebugFRMQualityLevelOverride": 3,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true,
+        "DFFlagDebugGraphicsPreferVulkan": true
+      }
+    },
+    {
+      "id": "d3d11-stability",
+      "name": "D3D11 Stability",
+      "group": "performance",
+      "focus": "backend",
+      "description": "120 FPS with a Direct3D 11 preference for older or problematic drivers.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 120,
+        "DFIntDebugFRMQualityLevelOverride": 4,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0,
+        "FFlagDisablePostFx": true,
+        "DFFlagDebugGraphicsPreferD3D11": true
+      }
+    },
+    {
+      "id": "minimal-post-fx",
+      "name": "Minimal Post FX",
+      "group": "performance",
+      "focus": "visuals-cost",
+      "description": "240 FPS with post-processing disabled and moderate geometry quality.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 240,
+        "DFIntDebugFRMQualityLevelOverride": 5,
+        "FFlagDisablePostFx": true
+      }
+    },
+    {
+      "id": "clear-grass",
+      "name": "Clear Grass",
+      "group": "performance",
+      "focus": "visuals-cost",
+      "description": "144 FPS with both grass distance flags set to zero.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 144,
+        "DFIntDebugFRMQualityLevelOverride": 4,
+        "FIntFRMMaxGrassDistance": 0,
+        "FIntFRMMinGrassDistance": 0
+      }
+    },
+    {
+      "id": "quality-at-120",
+      "name": "Quality at 120",
+      "group": "performance",
+      "focus": "hybrid",
+      "description": "120 FPS with higher quality and grass kept on; a performance/visual compromise.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 120,
+        "DFIntDebugFRMQualityLevelOverride": 14,
+        "FIntFRMMaxGrassDistance": 120,
+        "FIntFRMMinGrassDistance": 40,
+        "FFlagDisablePostFx": false
+      }
+    },
+    {
+      "id": "menu-responsive",
+      "name": "Responsive Menus",
+      "group": "performance",
+      "focus": "interface",
+      "description": "240 FPS, minimal quality and manual Alt+Enter fullscreen handling.",
+      "values": {
+        "DFIntTaskSchedulerTargetFps": 240,
+        "DFIntDebugFRMQualityLevelOverride": 3,
+        "FFlagDisablePostFx": true,
+        "FFlagHandleAltEnterFullscreenManually": true
+      }
     }
   ],
   "categories": [
